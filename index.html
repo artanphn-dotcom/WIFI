@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Wi-Fi Lab Inventory</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #1e1e2f;
+            color: white;
+            padding: 40px;
+        }
+        h1 { color: #00d4ff; }
+        button {
+            padding: 10px 20px;
+            background: #00d4ff;
+            border: none;
+            color: black;
+            font-weight: bold;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        input[type="text"] {
+            padding: 10px;
+            width: 300px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            border: 1px solid #444;
+            background: #2a2a40;
+            color: white;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #2a2a40;
+        }
+        th, td {
+            padding: 10px;
+            border: 1px solid #444;
+        }
+        th { background: #00d4ff; color: black; }
+        tr:hover { background: #33334d; }
+    </style>
+</head>
+<body>
+
+<h1>Wi-Fi Inventory Lab</h1>
+
+<input type="text" id="search" placeholder="Search SSID..." onkeyup="filterTable()">
+<button onclick="refreshData()">Refresh Data</button>
+<button onclick="exportCSV()">Export CSV</button>
+
+<table id="wifiTable">
+    <thead>
+        <tr>
+            <th>SSID</th>
+            <th>Password</th>
+            <th>Authentication</th>
+            <th>Cipher</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<script>
+let wifiData = [];
+
+function refreshData() {
+    fetch("wifi-data.json")
+        .then(response => response.json())
+        .then(data => {
+            wifiData = data;
+            displayData(wifiData);
+        })
+        .catch(err => alert("Error loading Wi-Fi data: " + err));
+}
+
+function displayData(data) {
+    const tbody = document.querySelector("#wifiTable tbody");
+    tbody.innerHTML = "";
+
+    data.forEach(wifi => {
+        const row = `
+            <tr>
+                <td>${wifi.SSID}</td>
+                <td>${wifi.Password}</td>
+                <td>${wifi.Authentication}</td>
+                <td>${wifi.Cipher}</td>
+            </tr>
+        `;
+        tbody.innerHTML += row;
+    });
+}
+
+// Filter table by SSID
+function filterTable() {
+    const filter = document.getElementById("search").value.toLowerCase();
+    const filtered = wifiData.filter(w => w.SSID.toLowerCase().includes(filter));
+    displayData(filtered);
+}
+
+// Export table to CSV
+function exportCSV() {
+    const table = document.querySelector("#wifiTable");
+    let csvContent = "";
+    for (let row of table.rows) {
+        let rowData = Array.from(row.cells).map(cell => `"${cell.textContent}"`).join(",");
+        csvContent += rowData + "\r\n";
+    }
+    const blob = new Blob([csvContent], {type: "text/csv;charset=utf-8;"});
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "wifi-lab-export.csv";
+    link.click();
+}
+
+// Auto-load data on page open
+window.onload = refreshData;
+</script>
+
+</body>
+</html>
